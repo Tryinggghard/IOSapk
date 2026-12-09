@@ -1,0 +1,20 @@
+name: Build iOS IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcodebuild -project SubFlow.xcodeproj -target SubFlow -configuration Release \
+            -sdk iphoneos SYMROOT="$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            IPHONEOS_DEPLOYMENT_TARGET=17.4 build
+      - run: |
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$RUNNER_TEMP/build/Release-iphoneos/SubFlow.app" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP" && zip -r SubFlow-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SubFlow-ipa
+          path: ${{ runner.temp }}/SubFlow-unsigned.ipa
